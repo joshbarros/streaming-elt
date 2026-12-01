@@ -1,0 +1,73 @@
+services:
+  redpanda:
+    image: redpandadata/redpanda:latest
+    command:
+      - redpanda
+      - start
+      - --overprovisioned
+      - --smp=1
+      - --memory=768M
+      - --reserve-memory=0M
+      - --node-id=0
+      - --check=false
+      - --kafka-addr=PLAINTEXT://0.0.0.0:9092
+      - --advertise-kafka-addr=PLAINTEXT://redpanda:9092
+    ports:
+      - "127.0.0.1:9093:9092"
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: stream
+      POSTGRES_PASSWORD: stream
+      POSTGRES_DB: stream
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stream"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  producer:
+    build: ./producer
+    depends_on: [redpanda]
+    environment:
+      KAFKA: redpanda:9092
+      TOPIC: repo_events
+    restart: unless-stopped
+
+  consumer:
+    build: ./consumer
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redpanda:
+        condition: service_started
+    environment:
+      KAFKA: redpanda:9092
+      TOPIC: repo_events
+      DB_HOST: postgres
+      DB_NAME: stream
+      DB_USER: stream
+      DB_PASSWORD: stream
+    restart: unless-stopped
+
+  dashboard:
+    build: ./dashboard
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_NAME: stream
+      DB_USER: stream
+      DB_PASSWORD: stream
+    ports:
+      - "127.0.0.1:8104:8000"
+    restart: unless-stopped
+
+volumes:
+  pgdata:

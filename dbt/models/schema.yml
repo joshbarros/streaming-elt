@@ -1,0 +1,13 @@
+version: 2
+
+models:
+  - name: stg_events
+    columns:
+      - name: id
+        tests: [unique, not_null]
+      - name: language
+        tests: [not_null]
+  - name: fct_events_by_minute
+    columns:
+      - name: events
+        tests: [not_null]

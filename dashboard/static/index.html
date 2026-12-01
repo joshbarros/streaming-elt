@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Realtime Stream · Josué Barros</title>
+<style>
+  :root{--bg:#070810;--card:rgba(255,255,255,.05);--line:rgba(255,255,255,.09);--ink:#e9ebf2;--muted:#8b90a3;--a:#6ee7ff;--b:#a78bfa;--c:#34d399}
+  *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(800px 400px at 10% -10%,rgba(110,231,255,.10),transparent 60%),radial-gradient(800px 400px at 100% 0%,rgba(167,139,250,.12),transparent 60%),var(--bg);color:var(--ink);font-family:ui-sans-serif,system-ui,sans-serif}
+  .wrap{max-width:1000px;margin:0 auto;padding:36px 20px}
+  h1{margin:0 0 6px;font-size:26px}.grad{background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);margin:0 0 18px;font-size:14px}
+  .pipe{font-family:ui-monospace,monospace;font-size:12px;color:var(--muted);margin:14px 0 22px}
+  .chip{border:1px solid var(--line);background:var(--card);padding:5px 9px;border-radius:8px;color:#cfd3df}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .v{font-size:34px;font-weight:700}.l{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.14em;margin-top:6px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  ul{list-style:none;margin:8px 0 0;padding:0}li{display:flex;justify-content:space-between;font-family:ui-monospace,monospace;font-size:13px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+  .live{display:inline-flex;align-items:center;gap:8px;font-family:ui-monospace,monospace;font-size:12px;color:var(--muted)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Realtime <span class="grad">Stream Pipeline</span></h1>
+  <p class="sub">Redpanda (Kafka API) → consumer → Postgres → dbt → this dashboard. Auto-refreshing every 2s.</p>
+  <div class="pipe"><span class="chip">producer</span> → <span class="chip">redpanda</span> → <span class="chip">consumer</span> → <span class="chip">Postgres</span> → <span class="chip">dbt</span> → <span class="chip">dashboard</span></div>
+  <div class="kpis">
+    <div class="card"><div class="v" id="total">–</div><div class="l">events total</div></div>
+    <div class="card"><div class="v" id="last60">–</div><div class="l">last 60s</div></div>
+    <div class="card"><div class="v" id="eta"><span class="live"><span class="dot"></span> live</span></div><div class="l">streaming</div></div>
+  </div>
+  <div class="row">
+    <div class="card"><div class="l">top languages</div><ul id="langs"></ul></div>
+    <div class="card"><div class="l">events / minute</div><ul id="mins"></ul></div>
+  </div>
+</div>
+<script>
+async function refresh(){
+  try{
+    const r=await fetch('/api/stats',{cache:'no-store'}); const d=await r.json();
+    document.getElementById('total').textContent=d.total;
+    document.getElementById('last60').textContent=d.last60;
+    document.getElementById('langs').innerHTML=d.languages.map(x=>`<li><span>${x.language}</span><span>${x.c}</span></li>`).join('');
+    document.getElementById('mins').innerHTML=d.minutes.map(x=>`<li><span>${x[0].slice(11,16)}</span><span>${x[1]}</span></li>`).join('');
+  }catch(e){}
+}
+refresh(); setInterval(refresh,2000);
+</script>
+</body>
+</html>
