@@ -45,4 +45,4 @@ def health():
 
 @app.get("/")
 def index():
-    return FileResponse(os.path.join(os.path.dirname(__file__), "..", "static", "index.html"))
+    return FileResponse(os.path.join(os.path.dirname(__file__), "static", "index.html"))
